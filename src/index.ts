@@ -5,6 +5,7 @@ import {
   ButtonStyle,
   type ChatInputCommandInteraction,
   Client,
+  EmbedBuilder,
   Events,
   GatewayIntentBits,
   MessageFlags,
@@ -13,17 +14,22 @@ import { slashCommands } from "./commands.js";
 import { DurationInputSchema } from "./duration-input.js";
 import { env } from "./env.js";
 import { createGrants } from "./grants.js";
-import { createLock } from "./lock.js";
+import { createHomeAssistant } from "./home-assistant.js";
 import { fromCustomId, toCustomId } from "./review.js";
+import { toEmbedFields } from "./status.js";
 
 const grants = createGrants();
-const door = createLock({ url: env.HA_URL, token: env.HA_TOKEN, entity: env.HA_LOCK_ENTITY });
+const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN });
+
+const durationHint = "時間は `30m` `1h` `2d` のように指定してください。";
+const ownersOnly = "これを使えるのは家主だけです。";
+const unix = (instant: Temporal.Instant) => Math.floor(instant.epochMilliseconds / 1000);
 
 const requestJoin = async (interaction: ChatInputCommandInteraction, input: string) => {
   const duration = DurationInputSchema.safeParse(input);
   if (!duration.success) {
     await interaction.reply({
-      content: "時間は `30m` `1h` `2d` のように指定してください。",
+      content: durationHint,
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -56,7 +62,7 @@ const openDoor = async (interaction: ChatInputCommandInteraction) => {
 
   await interaction.deferReply();
   try {
-    await door.unlock();
+    await homeAssistant.unlock(env.HA_LOCK_ENTITY);
   } catch (error) {
     await interaction.editReply("ドアを開けられませんでした。");
     throw error;
@@ -67,7 +73,7 @@ const openDoor = async (interaction: ChatInputCommandInteraction) => {
 const closeDoor = async (interaction: ChatInputCommandInteraction) => {
   await interaction.deferReply();
   try {
-    await door.lock();
+    await homeAssistant.lock(env.HA_LOCK_ENTITY);
   } catch (error) {
     await interaction.editReply("ドアの鍵を閉められませんでした。");
     throw error;
@@ -75,10 +81,54 @@ const closeDoor = async (interaction: ChatInputCommandInteraction) => {
   await interaction.editReply(`${interaction.user} が leave しました。ドアの鍵を閉めました。`);
 };
 
+const showStatus = async (interaction: ChatInputCommandInteraction) => {
+  await interaction.deferReply();
+  const rows = await homeAssistant.status(env.HA_STATUS_ENTITIES);
+  await interaction.editReply({ embeds: [new EmbedBuilder().addFields(toEmbedFields(rows)).setTimestamp()] });
+};
+
+const showPermissions = async (interaction: ChatInputCommandInteraction) => {
+  const lines = [
+    ...env.OWNER_IDS.map((userId) => `<@${userId}> 家主`),
+    ...grants.active().map(({ userId, expiresAt }) => `<@${userId}> <t:${unix(expiresAt)}:t> まで (<t:${unix(expiresAt)}:R>)`),
+  ];
+  await interaction.reply({ content: lines.join("\n"), allowedMentions: { parse: [] } });
+};
+
+const invite = async (interaction: ChatInputCommandInteraction) => {
+  if (!env.OWNER_IDS.includes(interaction.user.id)) {
+    await interaction.reply({ content: ownersOnly, flags: MessageFlags.Ephemeral });
+    return;
+  }
+
+  const duration = DurationInputSchema.safeParse(interaction.options.getString("duration", true));
+  if (!duration.success) {
+    await interaction.reply({ content: durationHint, flags: MessageFlags.Ephemeral });
+    return;
+  }
+
+  const user = interaction.options.getUser("user", true);
+  const expiresAt = grants.grant(user.id, duration.data);
+  await interaction.reply(
+    `${interaction.user} が ${user} を invite しました。<t:${unix(expiresAt)}:t> まで \`/join\` でドアを開けられます。`,
+  );
+};
+
+const revoke = async (interaction: ChatInputCommandInteraction) => {
+  if (!env.OWNER_IDS.includes(interaction.user.id)) {
+    await interaction.reply({ content: ownersOnly, flags: MessageFlags.Ephemeral });
+    return;
+  }
+
+  const user = interaction.options.getUser("user", true);
+  grants.revoke(user.id);
+  await interaction.reply(`${interaction.user} が ${user} の join の許可を取り消しました。`);
+};
+
 const review = async (interaction: ButtonInteraction) => {
   if (!env.OWNER_IDS.includes(interaction.user.id)) {
     await interaction.reply({
-      content: "レビューできるのは家主だけです。",
+      content: ownersOnly,
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -89,7 +139,7 @@ const review = async (interaction: ButtonInteraction) => {
     case "approve": {
       const expiresAt = grants.grant(userId, duration);
       await interaction.update({
-        content: `<@${userId}> の join を ${interaction.user} が Approve しました。<t:${Math.floor(expiresAt.epochMilliseconds / 1000)}:t> まで \`/join\` でドアを開けられます。`,
+        content: `<@${userId}> の join を ${interaction.user} が Approve しました。<t:${unix(expiresAt)}:t> まで \`/join\` でドアを開けられます。`,
         components: [],
       });
       return;
@@ -122,17 +172,35 @@ client.on(Events.InteractionCreate, async (interaction) => {
     return;
   }
 
-  if (interaction.isChatInputCommand() && interaction.commandName === "join") {
-    const input = interaction.options.getString("duration");
-    if (input === null) {
-      await openDoor(interaction);
-    } else {
-      await requestJoin(interaction, input);
-    }
-  } else if (interaction.isChatInputCommand() && interaction.commandName === "leave") {
-    await closeDoor(interaction);
-  } else if (interaction.isButton()) {
+  if (interaction.isButton()) {
     await review(interaction);
+    return;
+  }
+  if (!interaction.isChatInputCommand()) {
+    return;
+  }
+
+  switch (interaction.commandName) {
+    case "join": {
+      const input = interaction.options.getString("duration");
+      await (input === null ? openDoor(interaction) : requestJoin(interaction, input));
+      return;
+    }
+    case "leave":
+      await closeDoor(interaction);
+      return;
+    case "status":
+      await showStatus(interaction);
+      return;
+    case "permissions":
+      await showPermissions(interaction);
+      return;
+    case "invite":
+      await invite(interaction);
+      return;
+    case "revoke":
+      await revoke(interaction);
+      return;
   }
 });
 

@@ -8,10 +8,18 @@ House manager bot for one Discord server. It lets friends ask to come in, and op
 /join 1h   Ask for one hour of access. Owners answer with the Approve or Change Request button.
 /join      Unlock the door. Works for owners, and for anyone inside an approved window.
 /leave     Lock the door. Works for everyone on the server, and leaves approved windows as they are.
+/status    Show the house: the entities listed in HA_STATUS_ENTITIES, grouped by device.
+/permissions          Show who may open the door and until when.
+/invite @user 3h      Owners only. Give access without waiting for a request.
+/revoke @user         Owners only. Take access back.
 ```
 
+Nothing tracks who is actually inside, since people also come and go without the bot.
+`/permissions` shows who is allowed in, which is what the bot does know.
+
 Durations are `<number>` followed by `m`, `h` or `d`. Approved windows are kept in memory, so
-they are gone after a restart. A request has no deadline: its buttons keep working.\nChange Request turns the request down without granting anything, and the person can ask again.
+they are gone after a restart. A request has no deadline: its buttons keep working.
+Change Request turns the request down without granting anything, and the person can ask again.
 
 ## Setup
 
@@ -44,18 +52,23 @@ Turn on **User Settings → Advanced → Developer Mode** in Discord. Then:
 
 In Home Assistant, click your user name at the bottom left, open the **Security** tab, and press **Create token** under **Long-lived access tokens**. It is shown once. This is `HA_TOKEN`.
 
-The token can do whatever its user can do. To limit that, create a non-admin user for the bot, sign in as that user, and create the token there.
+The token can do whatever its user can do, and its user must be an administrator: `/status` renders a template, which Home Assistant only allows for administrators.
 
 ### 5. Configure and run
 
-| Variable         | Meaning                                              |
-| ---------------- | ---------------------------------------------------- |
-| `DISCORD_TOKEN`  | Bot token                                            |
-| `GUILD_ID`       | The one Discord server this bot serves               |
-| `OWNER_IDS`      | Comma separated Discord user IDs that may review     |
-| `HA_URL`         | Home Assistant base URL                              |
-| `HA_TOKEN`       | Home Assistant long-lived access token               |
-| `HA_LOCK_ENTITY` | Lock entity of the door, such as `lock.front_door`    |
+| Variable             | Meaning                                            |
+| -------------------- | -------------------------------------------------- |
+| `DISCORD_TOKEN`      | Bot token                                          |
+| `GUILD_ID`           | The one Discord server this bot serves             |
+| `OWNER_IDS`          | Comma separated Discord user IDs of the owners     |
+| `HA_URL`             | Home Assistant base URL                            |
+| `HA_TOKEN`           | Home Assistant long-lived access token             |
+| `HA_LOCK_ENTITY`     | Lock entity of the door, such as `lock.front_door` |
+| `HA_STATUS_ENTITIES` | Comma separated entities that `/status` shows      |
+
+`/status` shows one card per device, and under it each listed entity of that device with its state, translated
+by Home Assistant into its own language. Entities without a value are left out, and every entity must belong
+to a device. To change a label, rename the entity or its device in Home Assistant.
 
 With Docker:
 

@@ -12,5 +12,9 @@ export const env = z
     HA_URL: z.url(),
     HA_TOKEN: z.string().min(1),
     HA_LOCK_ENTITY: z.string().min(1),
+    HA_STATUS_ENTITIES: z
+      .string()
+      .min(1)
+      .transform((ids) => ids.split(",").map((id) => id.trim())),
   })
   .parse(process.env);

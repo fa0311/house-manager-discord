@@ -33,6 +33,25 @@ it("replaces an earlier grant instead of extending it", () => {
   expect(grants.isGranted("a")).toBe(false);
 });
 
+it("takes a grant back", () => {
+  const grants = createGrants();
+  grants.grant("a", hour);
+  grants.grant("b", hour);
+  grants.revoke("a");
+
+  expect(grants.isGranted("a")).toBe(false);
+  expect(grants.isGranted("b")).toBe(true);
+});
+
+it("lists the grants still running with when they end", () => {
+  const grants = createGrants();
+  grants.grant("short", hour);
+  const expiresAt = grants.grant("long", Temporal.Duration.from({ hours: 2 }));
+
+  vi.advanceTimersByTime(3_600_000);
+  expect(grants.active()).toEqual([{ userId: "long", expiresAt }]);
+});
+
 it("keeps separate books per instance", () => {
   const grants = createGrants();
   grants.grant("a", hour);
