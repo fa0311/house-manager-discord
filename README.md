@@ -1,16 +1,16 @@
 # house-manager-discord
 
-House manager bot for one Discord server. It lets friends ask to come in, and opens the door once an owner says LGTM.
+House manager bot for one Discord server. It lets friends ask to come in, and opens the door once an owner approves.
 
 ## Commands
 
 ```text
-/join 1h   Ask for one hour of access. The message gets an LGTM button only owners can press.
+/join 1h   Ask for one hour of access. Owners answer with the Approve or Change Request button.
 /join      Unlock the door. Works for owners, and for anyone inside an approved window.
 ```
 
 Durations are `<number>` followed by `m`, `h` or `d`. Approved windows are kept in memory, so
-they are gone after a restart. A request has no deadline: its LGTM button keeps working.
+they are gone after a restart. A request has no deadline: its buttons keep working.\nChange Request turns the request down without granting anything, and the person can ask again.
 
 ## Setup
 
@@ -37,7 +37,7 @@ If the bot joined without `applications.commands`, it logs `DiscordAPIError[5000
 Turn on **User Settings → Advanced → Developer Mode** in Discord. Then:
 
 - `GUILD_ID`: right-click the server icon → **Copy Server ID**
-- `OWNER_IDS`: right-click each person who may press LGTM → **Copy User ID**
+- `OWNER_IDS`: right-click each person who may review requests → **Copy User ID**
 
 ### 4. Create the Home Assistant token
 
@@ -51,7 +51,7 @@ The token can do whatever its user can do. To limit that, create a non-admin use
 | ---------------- | ---------------------------------------------------- |
 | `DISCORD_TOKEN`  | Bot token                                            |
 | `GUILD_ID`       | The one Discord server this bot serves               |
-| `OWNER_IDS`      | Comma separated Discord user IDs that may press LGTM |
+| `OWNER_IDS`      | Comma separated Discord user IDs that may review     |
 | `HA_URL`         | Home Assistant base URL                              |
 | `HA_TOKEN`       | Home Assistant long-lived access token               |
 | `HA_LOCK_ENTITY` | Lock entity to unlock, such as `lock.front_door`     |

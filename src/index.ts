@@ -14,7 +14,7 @@ import { DurationInputSchema } from "./duration-input.js";
 import { env } from "./env.js";
 import { createGrants } from "./grants.js";
 import { unlock } from "./home-assistant.js";
-import { fromCustomId, toCustomId } from "./join-request.js";
+import { fromCustomId, toCustomId } from "./review.js";
 
 const grants = createGrants();
 
@@ -28,14 +28,19 @@ const requestJoin = async (interaction: ChatInputCommandInteraction, input: stri
     return;
   }
 
-  const button = new ButtonBuilder()
-    .setCustomId(toCustomId({ userId: interaction.user.id, duration: duration.data }))
-    .setLabel("LGTM")
+  const request = { userId: interaction.user.id, duration: duration.data };
+  const approve = new ButtonBuilder()
+    .setCustomId(toCustomId({ verdict: "approve", ...request }))
+    .setLabel("Approve")
     .setStyle(ButtonStyle.Success);
+  const changeRequest = new ButtonBuilder()
+    .setCustomId(toCustomId({ verdict: "changeRequest", ...request }))
+    .setLabel("Change Request")
+    .setStyle(ButtonStyle.Danger);
 
   await interaction.reply({
     content: `${interaction.user} が **${input}** の join をリクエストしました。`,
-    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(approve, changeRequest)],
   });
 };
 
@@ -58,21 +63,32 @@ const openDoor = async (interaction: ChatInputCommandInteraction) => {
   await interaction.editReply(`${interaction.user} が join しました。ドアを開けました。`);
 };
 
-const approve = async (interaction: ButtonInteraction) => {
+const review = async (interaction: ButtonInteraction) => {
   if (!env.OWNER_IDS.includes(interaction.user.id)) {
     await interaction.reply({
-      content: "LGTM できるのは家主だけです。",
+      content: "レビューできるのは家主だけです。",
       flags: MessageFlags.Ephemeral,
     });
     return;
   }
 
-  const { userId, duration } = fromCustomId(interaction.customId);
-  const expiresAt = grants.grant(userId, duration);
-  await interaction.update({
-    content: `<@${userId}> の join を ${interaction.user} が LGTM しました。<t:${Math.floor(expiresAt.epochMilliseconds / 1000)}:t> まで \`/join\` でドアを開けられます。`,
-    components: [],
-  });
+  const { verdict, userId, duration } = fromCustomId(interaction.customId);
+  switch (verdict) {
+    case "approve": {
+      const expiresAt = grants.grant(userId, duration);
+      await interaction.update({
+        content: `<@${userId}> の join を ${interaction.user} が Approve しました。<t:${Math.floor(expiresAt.epochMilliseconds / 1000)}:t> まで \`/join\` でドアを開けられます。`,
+        components: [],
+      });
+      return;
+    }
+    case "changeRequest":
+      await interaction.update({
+        content: `<@${userId}> の join に ${interaction.user} が Change Request しました。内容を変えてリクエストし直してください。`,
+        components: [],
+      });
+      return;
+  }
 };
 
 const client = new Client({
@@ -102,7 +118,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       await requestJoin(interaction, input);
     }
   } else if (interaction.isButton()) {
-    await approve(interaction);
+    await review(interaction);
   }
 });
 
