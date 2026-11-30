@@ -14,11 +14,38 @@ they are gone after a restart. A request has no deadline: its LGTM button keeps 
 
 ## Setup
 
-```bash
-pnpm install
-cp .env.example .env
-pnpm dev
+### 1. Create the Discord bot
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and press **New Application**. The name you give it is the name people see.
+2. Under **Bot**, press **Reset Token** and copy the token. It is shown once. This is `DISCORD_TOKEN`.
+3. Leave every **Privileged Gateway Intent** off. The bot needs none.
+
+### 2. Invite it to the server
+
+Copy the **Application ID** from **General Information** into this link and open it:
+
+```text
+https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=0
 ```
+
+Both scopes are required and no permission is. The same link comes out of **OAuth2 → OAuth2 URL Generator** with `bot` and `applications.commands` ticked. Inviting needs the **Manage Server** permission on that server.
+
+If the bot joined without `applications.commands`, it logs `DiscordAPIError[50001]: Missing Access` on start and `/join` never shows up. Open the link again for the same server, then restart the bot. There is no need to kick it first.
+
+### 3. Collect the IDs
+
+Turn on **User Settings → Advanced → Developer Mode** in Discord. Then:
+
+- `GUILD_ID`: right-click the server icon → **Copy Server ID**
+- `OWNER_IDS`: right-click each person who may press LGTM → **Copy User ID**
+
+### 4. Create the Home Assistant token
+
+In Home Assistant, click your user name at the bottom left, open the **Security** tab, and press **Create token** under **Long-lived access tokens**. It is shown once. This is `HA_TOKEN`.
+
+The token can do whatever its user can do. To limit that, create a non-admin user for the bot, sign in as that user, and create the token there.
+
+### 5. Configure and run
 
 | Variable         | Meaning                                              |
 | ---------------- | ---------------------------------------------------- |
@@ -28,3 +55,24 @@ pnpm dev
 | `HA_URL`         | Home Assistant base URL                              |
 | `HA_TOKEN`       | Home Assistant long-lived access token               |
 | `HA_LOCK_ENTITY` | Lock entity to unlock, such as `lock.front_door`     |
+
+With Docker:
+
+```yaml
+services:
+  house-manager-discord:
+    image: ghcr.io/fa0311/house-manager-discord:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+```
+
+From source:
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm dev
+```
+
+Slash commands are registered once at start, so restart the bot after changing the invite. It logs `Discord app ready: <name>` when it is up.
