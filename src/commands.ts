@@ -8,4 +8,5 @@ export const slashCommands = [
       option.setName("duration").setDescription("リクエストする時間 (例: 30m, 1h, 2d)"),
     )
     .toJSON(),
+  new SlashCommandBuilder().setName("leave").setDescription("ドアの鍵を閉める").toJSON(),
 ];

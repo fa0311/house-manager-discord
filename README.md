@@ -7,6 +7,7 @@ House manager bot for one Discord server. It lets friends ask to come in, and op
 ```text
 /join 1h   Ask for one hour of access. Owners answer with the Approve or Change Request button.
 /join      Unlock the door. Works for owners, and for anyone inside an approved window.
+/leave     Lock the door. Works for everyone on the server, and leaves approved windows as they are.
 ```
 
 Durations are `<number>` followed by `m`, `h` or `d`. Approved windows are kept in memory, so
@@ -54,7 +55,7 @@ The token can do whatever its user can do. To limit that, create a non-admin use
 | `OWNER_IDS`      | Comma separated Discord user IDs that may review     |
 | `HA_URL`         | Home Assistant base URL                              |
 | `HA_TOKEN`       | Home Assistant long-lived access token               |
-| `HA_LOCK_ENTITY` | Lock entity to unlock, such as `lock.front_door`     |
+| `HA_LOCK_ENTITY` | Lock entity of the door, such as `lock.front_door`    |
 
 With Docker:
 

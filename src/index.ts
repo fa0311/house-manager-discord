@@ -13,10 +13,11 @@ import { slashCommands } from "./commands.js";
 import { DurationInputSchema } from "./duration-input.js";
 import { env } from "./env.js";
 import { createGrants } from "./grants.js";
-import { unlock } from "./home-assistant.js";
+import { createLock } from "./lock.js";
 import { fromCustomId, toCustomId } from "./review.js";
 
 const grants = createGrants();
+const door = createLock({ url: env.HA_URL, token: env.HA_TOKEN, entity: env.HA_LOCK_ENTITY });
 
 const requestJoin = async (interaction: ChatInputCommandInteraction, input: string) => {
   const duration = DurationInputSchema.safeParse(input);
@@ -55,12 +56,23 @@ const openDoor = async (interaction: ChatInputCommandInteraction) => {
 
   await interaction.deferReply();
   try {
-    await unlock({ url: env.HA_URL, token: env.HA_TOKEN, entity: env.HA_LOCK_ENTITY });
+    await door.unlock();
   } catch (error) {
     await interaction.editReply("ドアを開けられませんでした。");
     throw error;
   }
   await interaction.editReply(`${interaction.user} が join しました。ドアを開けました。`);
+};
+
+const closeDoor = async (interaction: ChatInputCommandInteraction) => {
+  await interaction.deferReply();
+  try {
+    await door.lock();
+  } catch (error) {
+    await interaction.editReply("ドアの鍵を閉められませんでした。");
+    throw error;
+  }
+  await interaction.editReply(`${interaction.user} が leave しました。ドアの鍵を閉めました。`);
 };
 
 const review = async (interaction: ButtonInteraction) => {
@@ -117,6 +129,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     } else {
       await requestJoin(interaction, input);
     }
+  } else if (interaction.isChatInputCommand() && interaction.commandName === "leave") {
+    await closeDoor(interaction);
   } else if (interaction.isButton()) {
     await review(interaction);
   }
