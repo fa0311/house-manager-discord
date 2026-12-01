@@ -6,7 +6,8 @@ House manager bot for one Discord server. It lets friends ask to come in, and op
 
 ```text
 /join 1h   Ask for one hour of access. Owners answer with the Approve or Change Request button.
-/join      Unlock the door. Works for owners, and for anyone inside an approved window.
+/join      Unlock the door. Owners and anyone inside an approved window get in at once.
+           For anyone else it asks an owner, and Approve opens the door that one time.
 /leave     Lock the door. Works for everyone on the server, and leaves approved windows as they are.
 /status    Show the house: the entities listed in HA_STATUS_ENTITIES, grouped by device.
 /permissions          Show who may open the door and until when.

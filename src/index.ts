@@ -15,7 +15,7 @@ import { DurationInputSchema } from "./duration-input.js";
 import { env } from "./env.js";
 import { createGrants } from "./grants.js";
 import { createHomeAssistant } from "./home-assistant.js";
-import { fromCustomId, toCustomId } from "./review.js";
+import { fromCustomId, type Review, toCustomId } from "./review.js";
 import { toEmbedFields } from "./status.js";
 
 const grants = createGrants();
@@ -24,6 +24,18 @@ const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN
 const durationHint = "時間は `30m` `1h` `2d` のように指定してください。";
 const ownersOnly = "これを使えるのは家主だけです。";
 const unix = (instant: Temporal.Instant) => Math.floor(instant.epochMilliseconds / 1000);
+
+const reviewButtons = (request: Omit<Review, "verdict">) =>
+  new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId(toCustomId({ verdict: "approve", ...request }))
+      .setLabel("Approve")
+      .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId(toCustomId({ verdict: "changeRequest", ...request }))
+      .setLabel("Change Request")
+      .setStyle(ButtonStyle.Danger),
+  );
 
 const requestJoin = async (interaction: ChatInputCommandInteraction, input: string) => {
   const duration = DurationInputSchema.safeParse(input);
@@ -35,27 +47,17 @@ const requestJoin = async (interaction: ChatInputCommandInteraction, input: stri
     return;
   }
 
-  const request = { userId: interaction.user.id, duration: duration.data };
-  const approve = new ButtonBuilder()
-    .setCustomId(toCustomId({ verdict: "approve", ...request }))
-    .setLabel("Approve")
-    .setStyle(ButtonStyle.Success);
-  const changeRequest = new ButtonBuilder()
-    .setCustomId(toCustomId({ verdict: "changeRequest", ...request }))
-    .setLabel("Change Request")
-    .setStyle(ButtonStyle.Danger);
-
   await interaction.reply({
     content: `${interaction.user} が **${input}** の join をリクエストしました。`,
-    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(approve, changeRequest)],
+    components: [reviewButtons({ userId: interaction.user.id, duration: duration.data })],
   });
 };
 
 const openDoor = async (interaction: ChatInputCommandInteraction) => {
   if (!env.OWNER_IDS.includes(interaction.user.id) && !grants.isGranted(interaction.user.id)) {
     await interaction.reply({
-      content: "join する権限がありません。`/join 1h` のようにリクエストしてください。",
-      flags: MessageFlags.Ephemeral,
+      content: `${interaction.user} が join をリクエストしました。`,
+      components: [reviewButtons({ userId: interaction.user.id })],
     });
     return;
   }
@@ -137,6 +139,20 @@ const review = async (interaction: ButtonInteraction) => {
   const { verdict, userId, duration } = fromCustomId(interaction.customId);
   switch (verdict) {
     case "approve": {
+      if (duration === undefined) {
+        await interaction.deferUpdate();
+        try {
+          await homeAssistant.unlock(env.HA_LOCK_ENTITY);
+        } catch (error) {
+          await interaction.followUp({ content: "ドアを開けられませんでした。", flags: MessageFlags.Ephemeral });
+          throw error;
+        }
+        await interaction.editReply({
+          content: `<@${userId}> の join を ${interaction.user} が Approve しました。ドアを開けました。`,
+          components: [],
+        });
+        return;
+      }
       const expiresAt = grants.grant(userId, duration);
       await interaction.update({
         content: `<@${userId}> の join を ${interaction.user} が Approve しました。<t:${unix(expiresAt)}:t> まで \`/join\` でドアを開けられます。`,
