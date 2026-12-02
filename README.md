@@ -9,7 +9,7 @@ House manager bot for one Discord server. It lets friends ask to come in, and op
 /join      Unlock the door. Owners and anyone inside an approved window get in at once.
            For anyone else it asks an owner, and Approve opens the door that one time.
 /leave     Lock the door. Works for everyone on the server, and leaves approved windows as they are.
-/status    Show the house: the entities listed in HA_STATUS_ENTITIES, grouped by device.
+/status    Show the house: the floor plan with the state of each device, drawn by madori-snap.
 /permissions          Show who may open the door and until when.
 /invite @user 3h      Owners only. Give access without waiting for a request.
 /revoke @user         Owners only. Take access back.
@@ -53,23 +53,21 @@ Turn on **User Settings → Advanced → Developer Mode** in Discord. Then:
 
 In Home Assistant, click your user name at the bottom left, open the **Security** tab, and press **Create token** under **Long-lived access tokens**. It is shown once. This is `HA_TOKEN`.
 
-The token can do whatever its user can do, and its user must be an administrator: `/status` renders a template, which Home Assistant only allows for administrators.
+The token can do whatever its user can do. The bot only uses it to lock and unlock `HA_LOCK_ENTITY`.
 
 ### 5. Configure and run
 
-| Variable             | Meaning                                            |
-| -------------------- | -------------------------------------------------- |
-| `DISCORD_TOKEN`      | Bot token                                          |
-| `GUILD_ID`           | The one Discord server this bot serves             |
-| `OWNER_IDS`          | Comma separated Discord user IDs of the owners     |
-| `HA_URL`             | Home Assistant base URL                            |
-| `HA_TOKEN`           | Home Assistant long-lived access token             |
-| `HA_LOCK_ENTITY`     | Lock entity of the door, such as `lock.front_door` |
-| `HA_STATUS_ENTITIES` | Comma separated entities that `/status` shows      |
+| Variable          | Meaning                                                          |
+| ----------------- | ---------------------------------------------------------------- |
+| `DISCORD_TOKEN`   | Bot token                                                        |
+| `GUILD_ID`        | The one Discord server this bot serves                           |
+| `OWNER_IDS`       | Comma separated Discord user IDs of the owners                   |
+| `HA_URL`          | Home Assistant base URL                                          |
+| `HA_TOKEN`        | Home Assistant long-lived access token                           |
+| `HA_LOCK_ENTITY`  | Lock entity of the door, such as `lock.front_door`               |
+| `MADORI_SNAP_URL` | Base URL of [madori-snap](https://github.com/fa0311/madori-snap) |
 
-`/status` shows one card per device, and under it each listed entity of that device with its state, translated
-by Home Assistant into its own language. Entities without a value are left out, and every entity must belong
-to a device. To change a label, rename the entity or its device in Home Assistant.
+`/status` posts `/floorplan.png` of madori-snap. Which devices it shows, and where, is set in the layout of madori-snap.
 
 With Docker:
 

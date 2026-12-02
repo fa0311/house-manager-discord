@@ -1,11 +1,11 @@
 import {
   ActionRowBuilder,
+  AttachmentBuilder,
   ButtonBuilder,
   type ButtonInteraction,
   ButtonStyle,
   type ChatInputCommandInteraction,
   Client,
-  EmbedBuilder,
   Events,
   GatewayIntentBits,
   MessageFlags,
@@ -15,8 +15,8 @@ import { DurationInputSchema } from "./duration-input.js";
 import { env } from "./env.js";
 import { createGrants } from "./grants.js";
 import { createHomeAssistant } from "./home-assistant.js";
+import { fetchFloorplan } from "./madori-snap.js";
 import { fromCustomId, type Review, toCustomId } from "./review.js";
-import { toEmbedFields } from "./status.js";
 
 const grants = createGrants();
 const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN });
@@ -85,8 +85,11 @@ const closeDoor = async (interaction: ChatInputCommandInteraction) => {
 
 const showStatus = async (interaction: ChatInputCommandInteraction) => {
   await interaction.deferReply();
-  const rows = await homeAssistant.status(env.HA_STATUS_ENTITIES);
-  await interaction.editReply({ embeds: [new EmbedBuilder().addFields(toEmbedFields(rows)).setTimestamp()] });
+  const floorplan = await fetchFloorplan(env.MADORI_SNAP_URL).catch(async (error: unknown) => {
+    await interaction.editReply("家の状態を取得できませんでした。");
+    throw error;
+  });
+  await interaction.editReply({ files: [new AttachmentBuilder(floorplan, { name: "floorplan.png" })] });
 };
 
 const showPermissions = async (interaction: ChatInputCommandInteraction) => {
