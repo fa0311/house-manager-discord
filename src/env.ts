@@ -15,6 +15,5 @@ export const env = z
     MADORI_SNAP_URL: z.url(),
     UNIFI_URL: z.url(),
     UNIFI_API_KEY: z.string().min(1),
-    UNIFI_GUEST_SSID: z.string().min(1),
   })
   .parse(process.env);

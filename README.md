@@ -29,7 +29,7 @@ Durations are `<number>` followed by `m`, `h` or `d`. Approved windows are kept 
 they are gone after a restart. A request has no deadline: its buttons keep working.
 Change Request turns the request down without granting anything, and the person can ask again.
 
-A voucher is shown only to the person who asked for it, and carries their Discord name as its note in UniFi.
+The code of a voucher is shown only to the person who asked for it, and the voucher carries their Discord name as its note in UniFi.
 One that nobody enters within ten minutes is removed, and so is one whose time is up. The bot keeps no list
 of its own: it removes them when the ten minutes are over and before it issues or lists vouchers.
 
@@ -68,7 +68,7 @@ The token can do whatever its user can do. The bot only uses it to lock and unlo
 
 ### 5. Set up the guest Wi-Fi
 
-In UniFi Network, create a guest Wi-Fi whose hotspot portal asks for a voucher. Its name is `UNIFI_GUEST_SSID`.
+In UniFi Network, create a guest Wi-Fi whose hotspot portal asks for a voucher.
 
 Then create an API key in the **Integrations** section of UniFi Network. It is shown once. This is `UNIFI_API_KEY`.
 
@@ -76,18 +76,17 @@ The bot talks to the gateway itself at `UNIFI_URL` and does not check its certif
 
 ### 6. Configure and run
 
-| Variable           | Meaning                                                          |
-| ------------------ | ---------------------------------------------------------------- |
-| `DISCORD_TOKEN`    | Bot token                                                        |
-| `GUILD_ID`         | The one Discord server this bot serves                           |
-| `OWNER_IDS`        | Comma separated Discord user IDs of the owners                   |
-| `HA_URL`           | Home Assistant base URL                                          |
-| `HA_TOKEN`         | Home Assistant long-lived access token                           |
-| `HA_LOCK_ENTITY`   | Lock entity of the door, such as `lock.front_door`               |
-| `MADORI_SNAP_URL`  | Base URL of [madori-snap](https://github.com/fa0311/madori-snap) |
-| `UNIFI_URL`        | Base URL of the UniFi gateway, such as `https://192.168.1.1`     |
-| `UNIFI_API_KEY`    | UniFi Network API key                                            |
-| `UNIFI_GUEST_SSID` | Name of the guest Wi-Fi, shown next to each voucher              |
+| Variable          | Meaning                                                          |
+| ----------------- | ---------------------------------------------------------------- |
+| `DISCORD_TOKEN`   | Bot token                                                        |
+| `GUILD_ID`        | The one Discord server this bot serves                           |
+| `OWNER_IDS`       | Comma separated Discord user IDs of the owners                   |
+| `HA_URL`          | Home Assistant base URL                                          |
+| `HA_TOKEN`        | Home Assistant long-lived access token                           |
+| `HA_LOCK_ENTITY`  | Lock entity of the door, such as `lock.front_door`               |
+| `MADORI_SNAP_URL` | Base URL of [madori-snap](https://github.com/fa0311/madori-snap) |
+| `UNIFI_URL`       | Base URL of the UniFi gateway, such as `https://192.168.1.1`     |
+| `UNIFI_API_KEY`   | UniFi Network API key                                            |
 
 `/status` posts `/floorplan.png` of madori-snap. Which devices it shows, and where, is set in the layout of madori-snap.
 

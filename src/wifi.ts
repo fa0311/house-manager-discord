@@ -8,14 +8,9 @@ import { staleVouchers, voucherWithCode } from "./voucher-filter.js";
 // A voucher nobody has entered this long after it was issued is removed.
 const unusedLifetime = Temporal.Duration.from({ minutes: 10 });
 // Discord cuts a message off at 2000 characters.
-const listedAtMost = 20;
+const listedAtMost = 40;
 
-type WifiOptions = {
-  unifi: ReturnType<typeof createUnifi>;
-  ssid: string;
-};
-
-export const createWifi = ({ unifi, ssid }: WifiOptions) => {
+export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
   // Runs before the commands below and once a voucher's unused lifetime is over, so nothing is scheduled or stored.
   const sweep = async () => {
     await unifi.removeVouchers(staleVouchers(Temporal.Now.instant().subtract(unusedLifetime)));
@@ -34,7 +29,7 @@ export const createWifi = ({ unifi, ssid }: WifiOptions) => {
       const voucher = await unifi
         .createVoucher({ name: interaction.user.username, timeLimit: timeLimit.data, guestLimit })
         .catch(async (error: unknown) => {
-          await interaction.editReply("バウチャーを発行できませんでした。");
+          await interaction.editReply("発行できませんでした。");
           throw error;
         });
       // A few seconds late, so the voucher is past its lifetime by the gateway's clock too.
@@ -43,12 +38,7 @@ export const createWifi = ({ unifi, ssid }: WifiOptions) => {
         .catch(console.error);
 
       await interaction.editReply(
-        [
-          "ゲスト Wi-Fi のバウチャーを発行しました。",
-          `SSID: \`${ssid}\``,
-          `コード: \`${voucher.code}\``,
-          `${guestLimit} 台まで、最初に接続してから **${input}** 使えます。<t:${unix(voucher.createdAt.add(unusedLifetime))}:t> までに入力しないと無効になります。`,
-        ].join("\n"),
+        `\`${voucher.code}\` <t:${unix(voucher.createdAt.add(unusedLifetime))}:t> までに入力`,
       );
     },
 
@@ -56,21 +46,18 @@ export const createWifi = ({ unifi, ssid }: WifiOptions) => {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       await sweep().catch(console.error);
       const vouchers = await unifi.listVouchers().catch(async (error: unknown) => {
-        await interaction.editReply("バウチャーを取得できませんでした。");
+        await interaction.editReply("取得できませんでした。");
         throw error;
       });
       if (vouchers.length === 0) {
-        await interaction.editReply("バウチャーはありません。");
+        await interaction.editReply("なし");
         return;
       }
 
-      const lines = vouchers.map(({ code, name, createdAt, expiresAt, authorizedGuestLimit, authorizedGuestCount }) => {
-        const state =
-          expiresAt === undefined
-            ? `未使用、<t:${unix(createdAt.add(unusedLifetime))}:R> に無効`
-            : `${authorizedGuestCount}/${authorizedGuestLimit ?? "∞"} 台、<t:${unix(expiresAt)}:R> に失効`;
-        return `\`${code}\` ${name}: ${state}`;
-      });
+      const lines = vouchers.map(
+        ({ code, name, expiresAt }) =>
+          `\`${code}\` ${name} ${expiresAt === undefined ? "未使用" : `<t:${unix(expiresAt)}:R> まで`}`,
+      );
       await interaction.editReply(
         [
           ...lines.slice(0, listedAtMost),
@@ -84,12 +71,10 @@ export const createWifi = ({ unifi, ssid }: WifiOptions) => {
       const code = interaction.options.getString("code", true).replaceAll(/[\s-]/g, "");
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const removed = await unifi.removeVouchers(voucherWithCode(code)).catch(async (error: unknown) => {
-        await interaction.editReply("バウチャーを取り消せませんでした。");
+        await interaction.editReply("取り消せませんでした。");
         throw error;
       });
-      await interaction.editReply(
-        removed === 0 ? `コード \`${code}\` のバウチャーはありません。` : `コード \`${code}\` のバウチャーを取り消しました。`,
-      );
+      await interaction.editReply(removed === 0 ? "見つかりません。" : "取り消しました。");
     },
   };
 };

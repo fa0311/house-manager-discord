@@ -23,10 +23,7 @@ import { createWifi } from "./wifi.js";
 
 const grants = createGrants();
 const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN });
-const wifi = createWifi({
-  unifi: createUnifi({ url: env.UNIFI_URL, apiKey: env.UNIFI_API_KEY }),
-  ssid: env.UNIFI_GUEST_SSID,
-});
+const wifi = createWifi(createUnifi({ url: env.UNIFI_URL, apiKey: env.UNIFI_API_KEY }));
 
 const ownersOnly = "これを使えるのは家主だけです。";
 // What /wifi hands out: one device, long enough for a guest who stays over.

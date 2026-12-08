@@ -12,8 +12,6 @@ const VoucherSchema = z.object({
   name: z.string(),
   createdAt: InstantSchema,
   expiresAt: InstantSchema.optional(),
-  authorizedGuestLimit: z.number().optional(),
-  authorizedGuestCount: z.number(),
 });
 
 const CreatedSchema = z.object({ vouchers: z.tuple([VoucherSchema]) });
