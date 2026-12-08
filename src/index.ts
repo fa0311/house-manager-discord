@@ -26,6 +26,8 @@ const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN
 const wifi = createWifi(createUnifi({ url: env.UNIFI_URL, apiKey: env.UNIFI_API_KEY }));
 
 const ownersOnly = "これを使えるのは家主だけです。";
+// A request waits for an owner, who would not notice it without being mentioned.
+const ownerMentions = env.OWNER_IDS.map((userId) => `<@${userId}>`).join(" ");
 // What /wifi hands out: one device, long enough for a guest who stays over.
 const guestTimeLimit = "3d";
 const guestDevices = 1;
@@ -53,7 +55,7 @@ const requestJoin = async (interaction: ChatInputCommandInteraction, input: stri
   }
 
   await interaction.reply({
-    content: `${interaction.user} が **${input}** の join をリクエストしました。`,
+    content: `${interaction.user} が **${input}** の join をリクエストしました。${ownerMentions}`,
     components: [reviewButtons({ userId: interaction.user.id, duration: duration.data })],
   });
 };
@@ -61,7 +63,7 @@ const requestJoin = async (interaction: ChatInputCommandInteraction, input: stri
 const openDoor = async (interaction: ChatInputCommandInteraction) => {
   if (!env.OWNER_IDS.includes(interaction.user.id) && !grants.isGranted(interaction.user.id)) {
     await interaction.reply({
-      content: `${interaction.user} が join をリクエストしました。`,
+      content: `${interaction.user} が join をリクエストしました。${ownerMentions}`,
       components: [reviewButtons({ userId: interaction.user.id })],
     });
     return;

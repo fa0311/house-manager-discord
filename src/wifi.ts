@@ -24,7 +24,7 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
         return;
       }
 
-      // Everyone sees who issued a voucher, and only that person sees its code.
+      // Everyone sees that a voucher was issued, by the name Discord puts above the reply, and only that person sees its code.
       await interaction.deferReply();
       await sweep().catch(console.error);
       const voucher = await unifi
@@ -39,7 +39,7 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
         .catch(console.error);
 
       await interaction.editReply(
-        `${interaction.user} がゲスト Wi-Fi のバウチャーを発行しました。${guestLimit} 台まで、最初に接続してから **${input}** 使えます。`,
+        `ゲスト Wi-Fi のバウチャーを発行しました。${guestLimit} 台まで、最初に接続してから **${input}** 使えます。`,
       );
       await interaction.followUp({
         content: `コード: \`${voucher.code}\`\n<t:${unix(voucher.createdAt.add(unusedLifetime))}:t> までに入力してください。`,
@@ -74,17 +74,14 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
     revoke: async (interaction: ChatInputCommandInteraction) => {
       // The portal shows a code as 12345-67890, the API keeps it without the hyphen.
       const code = interaction.options.getString("code", true).replaceAll(/[\s-]/g, "");
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      await interaction.deferReply();
       const removed = await unifi.removeVouchers(voucherWithCode(code)).catch(async (error: unknown) => {
         await interaction.editReply("バウチャーを取り消せませんでした。");
         throw error;
       });
-      if (removed === 0) {
-        await interaction.editReply(`コード \`${code}\` のバウチャーはありません。`);
-        return;
-      }
-      await interaction.editReply(`コード \`${code}\` のバウチャーを取り消しました。`);
-      await interaction.followUp(`${interaction.user} がゲスト Wi-Fi のバウチャーを取り消しました。`);
+      await interaction.editReply(
+        removed === 0 ? "そのコードのバウチャーはありません。" : "ゲスト Wi-Fi のバウチャーを取り消しました。",
+      );
     },
   };
 };
