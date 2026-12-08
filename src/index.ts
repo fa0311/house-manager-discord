@@ -11,19 +11,27 @@ import {
   MessageFlags,
 } from "discord.js";
 import { slashCommands } from "./commands.js";
-import { DurationInputSchema } from "./duration-input.js";
+import { DurationInputSchema, durationHint } from "./duration-input.js";
 import { env } from "./env.js";
 import { createGrants } from "./grants.js";
 import { createHomeAssistant } from "./home-assistant.js";
 import { fetchFloorplan } from "./madori-snap.js";
 import { fromCustomId, type Review, toCustomId } from "./review.js";
+import { unix } from "./timestamp.js";
+import { createUnifi } from "./unifi.js";
+import { createWifi } from "./wifi.js";
 
 const grants = createGrants();
 const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN });
+const wifi = createWifi({
+  unifi: createUnifi({ url: env.UNIFI_URL, apiKey: env.UNIFI_API_KEY }),
+  ssid: env.UNIFI_GUEST_SSID,
+});
 
-const durationHint = "時間は `30m` `1h` `2d` のように指定してください。";
 const ownersOnly = "これを使えるのは家主だけです。";
-const unix = (instant: Temporal.Instant) => Math.floor(instant.epochMilliseconds / 1000);
+// What /wifi hands out: one device, long enough for a guest who stays over.
+const guestTimeLimit = "3d";
+const guestDevices = 1;
 
 const reviewButtons = (request: Omit<Review, "verdict">) =>
   new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -101,11 +109,6 @@ const showPermissions = async (interaction: ChatInputCommandInteraction) => {
 };
 
 const invite = async (interaction: ChatInputCommandInteraction) => {
-  if (!env.OWNER_IDS.includes(interaction.user.id)) {
-    await interaction.reply({ content: ownersOnly, flags: MessageFlags.Ephemeral });
-    return;
-  }
-
   const duration = DurationInputSchema.safeParse(interaction.options.getString("duration", true));
   if (!duration.success) {
     await interaction.reply({ content: durationHint, flags: MessageFlags.Ephemeral });
@@ -120,11 +123,6 @@ const invite = async (interaction: ChatInputCommandInteraction) => {
 };
 
 const revoke = async (interaction: ChatInputCommandInteraction) => {
-  if (!env.OWNER_IDS.includes(interaction.user.id)) {
-    await interaction.reply({ content: ownersOnly, flags: MessageFlags.Ephemeral });
-    return;
-  }
-
   const user = interaction.options.getUser("user", true);
   grants.revoke(user.id);
   await interaction.reply(`${interaction.user} が ${user} の join の許可を取り消しました。`);
@@ -214,12 +212,37 @@ client.on(Events.InteractionCreate, async (interaction) => {
     case "permissions":
       await showPermissions(interaction);
       return;
-    case "invite":
-      await invite(interaction);
+    case "wifi":
+      await wifi.issue(interaction, guestTimeLimit, guestDevices);
       return;
-    case "revoke":
-      await revoke(interaction);
-      return;
+    case "admin": {
+      if (!env.OWNER_IDS.includes(interaction.user.id)) {
+        await interaction.reply({ content: ownersOnly, flags: MessageFlags.Ephemeral });
+        return;
+      }
+
+      switch (`${interaction.options.getSubcommandGroup(true)} ${interaction.options.getSubcommand(true)}`) {
+        case "door invite":
+          await invite(interaction);
+          return;
+        case "door revoke":
+          await revoke(interaction);
+          return;
+        case "wifi list":
+          await wifi.list(interaction);
+          return;
+        case "wifi issue":
+          await wifi.issue(
+            interaction,
+            interaction.options.getString("duration", true),
+            interaction.options.getInteger("devices", true),
+          );
+          return;
+        case "wifi revoke":
+          await wifi.revoke(interaction);
+          return;
+      }
+    }
   }
 });
 

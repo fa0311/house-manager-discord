@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-// What a person types after /join: a count followed by m, h or d.
+export const durationHint = "時間は `30m` `1h` `2d` のように指定してください。";
+
+// What a person types for a duration: a count followed by m, h or d.
 export const DurationInputSchema = z
   .string()
   .trim()
