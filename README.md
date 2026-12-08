@@ -29,7 +29,7 @@ Durations are `<number>` followed by `m`, `h` or `d`. Approved windows are kept 
 they are gone after a restart. A request has no deadline: its buttons keep working.
 Change Request turns the request down without granting anything, and the person can ask again.
 
-The code of a voucher is shown only to the person who asked for it, and the voucher carries their Discord name as its note in UniFi.
+Everyone sees who issued or revoked a voucher, but its code is shown only to the person who asked for it. The voucher carries their Discord name as its note in UniFi.
 One that nobody enters within ten minutes is removed, and so is one whose time is up. The bot keeps no list
 of its own: it removes them when the ten minutes are over and before it issues or lists vouchers.
 

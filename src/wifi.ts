@@ -24,7 +24,8 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
         return;
       }
 
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      // Everyone sees who issued a voucher, and only that person sees its code.
+      await interaction.deferReply();
       await sweep().catch(console.error);
       const voucher = await unifi
         .createVoucher({ name: interaction.user.username, timeLimit: timeLimit.data, guestLimit })
@@ -38,12 +39,12 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
         .catch(console.error);
 
       await interaction.editReply(
-        [
-          "ゲスト Wi-Fi のバウチャーを発行しました。",
-          `コード: \`${voucher.code}\``,
-          `${guestLimit} 台まで、最初に接続してから **${input}** 使えます。<t:${unix(voucher.createdAt.add(unusedLifetime))}:t> までに入力してください。`,
-        ].join("\n"),
+        `${interaction.user} がゲスト Wi-Fi のバウチャーを発行しました。${guestLimit} 台まで、最初に接続してから **${input}** 使えます。`,
       );
+      await interaction.followUp({
+        content: `コード: \`${voucher.code}\`\n<t:${unix(voucher.createdAt.add(unusedLifetime))}:t> までに入力してください。`,
+        flags: MessageFlags.Ephemeral,
+      });
     },
 
     list: async (interaction: ChatInputCommandInteraction) => {
@@ -78,7 +79,12 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
         await interaction.editReply("バウチャーを取り消せませんでした。");
         throw error;
       });
-      await interaction.editReply(removed === 0 ? `コード \`${code}\` のバウチャーはありません。` : `コード \`${code}\` のバウチャーを取り消しました。`);
+      if (removed === 0) {
+        await interaction.editReply(`コード \`${code}\` のバウチャーはありません。`);
+        return;
+      }
+      await interaction.editReply(`コード \`${code}\` のバウチャーを取り消しました。`);
+      await interaction.followUp(`${interaction.user} がゲスト Wi-Fi のバウチャーを取り消しました。`);
     },
   };
 };
