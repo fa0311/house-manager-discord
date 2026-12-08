@@ -29,7 +29,7 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
       const voucher = await unifi
         .createVoucher({ name: interaction.user.username, timeLimit: timeLimit.data, guestLimit })
         .catch(async (error: unknown) => {
-          await interaction.editReply("発行できませんでした。");
+          await interaction.editReply("バウチャーを発行できませんでした。");
           throw error;
         });
       // A few seconds late, so the voucher is past its lifetime by the gateway's clock too.
@@ -38,7 +38,11 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
         .catch(console.error);
 
       await interaction.editReply(
-        `\`${voucher.code}\` <t:${unix(voucher.createdAt.add(unusedLifetime))}:t> までに入力`,
+        [
+          "ゲスト Wi-Fi のバウチャーを発行しました。",
+          `コード: \`${voucher.code}\``,
+          `${guestLimit} 台まで、最初に接続してから **${input}** 使えます。<t:${unix(voucher.createdAt.add(unusedLifetime))}:t> までに入力してください。`,
+        ].join("\n"),
       );
     },
 
@@ -46,17 +50,17 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       await sweep().catch(console.error);
       const vouchers = await unifi.listVouchers().catch(async (error: unknown) => {
-        await interaction.editReply("取得できませんでした。");
+        await interaction.editReply("バウチャーを取得できませんでした。");
         throw error;
       });
       if (vouchers.length === 0) {
-        await interaction.editReply("なし");
+        await interaction.editReply("バウチャーはありません。");
         return;
       }
 
       const lines = vouchers.map(
         ({ code, name, expiresAt }) =>
-          `\`${code}\` ${name} ${expiresAt === undefined ? "未使用" : `<t:${unix(expiresAt)}:R> まで`}`,
+          `\`${code}\` ${name}: ${expiresAt === undefined ? "未使用" : `使用中、<t:${unix(expiresAt)}:R> に失効`}`,
       );
       await interaction.editReply(
         [
@@ -71,10 +75,10 @@ export const createWifi = (unifi: ReturnType<typeof createUnifi>) => {
       const code = interaction.options.getString("code", true).replaceAll(/[\s-]/g, "");
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const removed = await unifi.removeVouchers(voucherWithCode(code)).catch(async (error: unknown) => {
-        await interaction.editReply("取り消せませんでした。");
+        await interaction.editReply("バウチャーを取り消せませんでした。");
         throw error;
       });
-      await interaction.editReply(removed === 0 ? "見つかりません。" : "取り消しました。");
+      await interaction.editReply(removed === 0 ? `コード \`${code}\` のバウチャーはありません。` : `コード \`${code}\` のバウチャーを取り消しました。`);
     },
   };
 };
