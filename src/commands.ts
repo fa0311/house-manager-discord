@@ -11,7 +11,7 @@ export const slashCommands = [
   new SlashCommandBuilder().setName("leave").setDescription("ドアの鍵を閉める").toJSON(),
   new SlashCommandBuilder().setName("status").setDescription("家の状態を見る").toJSON(),
   new SlashCommandBuilder().setName("permissions").setDescription("join できる人と期限を見る").toJSON(),
-  new SlashCommandBuilder().setName("wifi").setDescription("ゲスト Wi-Fi のアカウントを発行する").toJSON(),
+  new SlashCommandBuilder().setName("wifi").setDescription("ゲスト Wi-Fi の ID とパスワードを見る。新しい端末のパスワードも出す").toJSON(),
   new SlashCommandBuilder()
     .setName("admin")
     .setDescription("家主のみ")
@@ -42,17 +42,9 @@ export const slashCommands = [
         .addSubcommand((subcommand) => subcommand.setName("list").setDescription("アカウントの一覧を見る"))
         .addSubcommand((subcommand) =>
           subcommand
-            .setName("issue")
-            .setDescription("台数を指定してアカウントを発行する")
-            .addIntegerOption((option) =>
-              option.setName("devices").setDescription("接続できる台数").setMinValue(1).setRequired(true),
-            ),
-        )
-        .addSubcommand((subcommand) =>
-          subcommand
             .setName("revoke")
             .setDescription("アカウントを取り消す。接続中の端末は繋ぎ直すまで使える")
-            .addStringOption((option) => option.setName("id").setDescription("アカウントの ID").setRequired(true)),
+            .addUserOption((option) => option.setName("user").setDescription("取り消す人").setRequired(true)),
         ),
     )
     .toJSON(),

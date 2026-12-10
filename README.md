@@ -11,13 +11,12 @@ House manager bot for one Discord server. It lets friends ask to come in, and op
 /leave     Lock the door. Works for everyone on the server, and leaves approved windows as they are.
 /status    Show the house: the floor plan with the state of each device, drawn by madori-snap.
 /permissions          Show who may open the door and until when.
-/wifi      Issue a guest Wi-Fi account for one device. It lasts until an owner revokes it.
+/wifi      Show your guest Wi-Fi ID and passwords, with a new password for your next device.
 
 /admin door invite @user 3h   Give access without waiting for a request.
 /admin door revoke @user      Take access back.
-/admin wifi list              Show every account, who asked for it and how many devices use it.
-/admin wifi issue 2           Issue an account with a number of devices of your choice.
-/admin wifi revoke k7m2xq9d   Remove an account. A device using it stays until it reconnects.
+/admin wifi list              Show every account, whose it is and how many devices use it.
+/admin wifi revoke @user      Remove an account. A device using it stays until it reconnects.
 ```
 
 Everything under `/admin` is for owners only.
@@ -29,8 +28,9 @@ Durations are `<number>` followed by `m`, `h` or `d`. Approved windows are kept 
 they are gone after a restart. A request has no deadline: its buttons keep working.
 Change Request turns the request down without granting anything, and the person can ask again.
 
-Everyone sees who issued or revoked an account, but its ID and password are shown only to the person who asked for it. The account carries their Discord name as its note.
-The accounts are issued and kept by [guest-radius](https://github.com/fa0311/guest-radius). The bot keeps no list of its own.
+A guest Wi-Fi account lasts until an owner revokes it. Its ID is the Discord username of the person, and each device has a password of its own: `/wifi` shows the passwords of the devices that joined, and one for the next device.
+Everyone sees who issued a password or revoked an account, but the passwords are shown only to their owner.
+The accounts are kept by [guest-radius](https://github.com/fa0311/guest-radius) with the Discord user ID as their note, and so is the history of who was connected when. The bot keeps no list of its own.
 
 ## Setup
 

@@ -28,8 +28,6 @@ const wifi = createWifi(createGuestRadius(env.GUEST_RADIUS_URL), env.GUEST_WIFI_
 const ownersOnly = "これを使えるのは家主だけです。";
 // A request waits for an owner, who would not notice it without being mentioned.
 const ownerMentions = env.OWNER_IDS.map((userId) => `<@${userId}>`).join(" ");
-// What /wifi hands out: an account for one device.
-const guestDevices = 1;
 
 const reviewButtons = (request: Omit<Review, "verdict">) =>
   new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -211,7 +209,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       await showPermissions(interaction);
       return;
     case "wifi":
-      await wifi.issue(interaction, guestDevices);
+      await wifi.show(interaction);
       return;
     case "admin": {
       if (!env.OWNER_IDS.includes(interaction.user.id)) {
@@ -228,9 +226,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
           return;
         case "wifi list":
           await wifi.list(interaction);
-          return;
-        case "wifi issue":
-          await wifi.issue(interaction, interaction.options.getInteger("devices", true));
           return;
         case "wifi revoke":
           await wifi.revoke(interaction);

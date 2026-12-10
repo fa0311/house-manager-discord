@@ -1,21 +1,20 @@
 import { z } from "zod";
 
 const AccountSchema = z.object({
-  username: z.string(),
-  password: z.string(),
   note: z.string(),
-  deviceLimit: z.number(),
-  devices: z.array(z.string()),
+  // The password for the next device, until a device joins with it.
+  pending: z.object({ password: z.string() }).optional(),
+  devices: z.array(
+    z.object({
+      password: z.string(),
+      joinedAt: z.string().transform((text) => Temporal.Instant.from(text)),
+    }),
+  ),
 });
 
-type AccountRequest = {
-  note: string;
-  deviceLimit: number;
-};
-
-// The guest Wi-Fi accounts, which guest-radius issues and keeps until they are revoked.
+// The guest Wi-Fi accounts, which guest-radius keeps by username until they are revoked.
 export const createGuestRadius = (url: string) => {
-  const send = (method: "GET" | "POST" | "DELETE", path: string, body?: unknown) =>
+  const send = (method: "GET" | "PUT" | "DELETE", path: string, body?: unknown) =>
     fetch(new URL(path, url), {
       method,
       headers: { "Content-Type": "application/json" },
@@ -27,19 +26,23 @@ export const createGuestRadius = (url: string) => {
     new Error(`guest-radius answered ${response.status} to ${response.url}: ${await response.text()}`);
 
   return {
-    issue: async (request: AccountRequest) => {
-      const response = await send("POST", "/accounts", request);
+    // Gives the username a password for its next device, unless one is still waiting for a device.
+    // Answers the account and whether the password is new.
+    issue: async (username: string, note: string) => {
+      const response = await send("PUT", `/accounts/${encodeURIComponent(username)}`, { note });
       if (!response.ok) {
         throw await refusal(response);
       }
-      return AccountSchema.parse(await response.json());
+      // What comes back always has a pending password: the new one, or the one that was waiting.
+      const account = AccountSchema.required({ pending: true }).parse(await response.json());
+      return { account, issued: response.status === 201 };
     },
     list: async () => {
       const response = await send("GET", "/accounts");
       if (!response.ok) {
         throw await refusal(response);
       }
-      return z.array(AccountSchema).parse(await response.json());
+      return Object.entries(z.record(z.string(), AccountSchema).parse(await response.json()));
     },
     // Answers whether there was such an account.
     revoke: async (username: string) => {
