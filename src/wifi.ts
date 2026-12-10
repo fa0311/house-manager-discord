@@ -21,13 +21,12 @@ export const createWifi = (guestRadius: ReturnType<typeof createGuestRadius>, do
     await interaction.editReply(
       [
         `ID: \`${interaction.user.username}\``,
-        `新しい端末のパスワード: \`${account.pending.password}\``,
-        ...account.devices.map(
-          ({ password, joinedAt }) => `<t:${unix(joinedAt)}:f> に接続した端末のパスワード: \`${password}\``,
-        ),
-        "パスワードは端末ごとに 1 つです。次の端末を繋ぐときは、もう一度 `/wifi` で新しいパスワードを出してください。",
-        `Android は CA 証明書を「システム証明書を使用」にして、ドメインに \`${domain}\` を入れてください。`,
-        "iPhone は表示された証明書を信頼してください。",
+        `パスワード: \`${account.pending.password}\``,
+        `- **Android**: CA 証明書を「システム証明書を使用」にして、ドメインに \`${domain}\` を入れてください。`,
+        "- **iPhone**: 表示された証明書を信頼してください。",
+        "- **2 台目以降**: 端末ごとにパスワードが要ります。もう一度 `/wifi` で出してください。",
+        ...(account.devices.length === 0 ? [] : ["", "接続済みの端末のパスワード"]),
+        ...account.devices.map(({ password, joinedAt }) => `- <t:${unix(joinedAt)}:f> に接続: \`${password}\``),
       ].join("\n"),
     );
     // Everyone sees that a password was issued, and only its owner sees it.
