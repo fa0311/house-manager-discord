@@ -1,6 +1,5 @@
 import { type ChatInputCommandInteraction, MessageFlags } from "discord.js";
 import type { createGuestRadius } from "./guest-radius.js";
-import { unix } from "./timestamp.js";
 
 // Discord cuts a message off at 2000 characters.
 const listedAtMost = 30;
@@ -24,8 +23,6 @@ export const createWifi = (guestRadius: ReturnType<typeof createGuestRadius>, do
         `パスワード: \`${account.pending.password}\``,
         `- **Android**: CA 証明書を「システム証明書を使用」にして、ドメインに \`${domain}\` を入れてください。`,
         "- **iPhone**: 表示された証明書を信頼してください。",
-        ...(account.devices.length === 0 ? [] : ["", "接続済みの端末のパスワード"]),
-        ...account.devices.map(({ password, joinedAt }) => `- <t:${unix(joinedAt)}:f> に接続: \`${password}\``),
       ].join("\n"),
     );
     // Everyone sees that a password was issued, and only its owner sees it.
