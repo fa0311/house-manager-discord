@@ -24,7 +24,6 @@ export const createWifi = (guestRadius: ReturnType<typeof createGuestRadius>, do
         `パスワード: \`${account.pending.password}\``,
         `- **Android**: CA 証明書を「システム証明書を使用」にして、ドメインに \`${domain}\` を入れてください。`,
         "- **iPhone**: 表示された証明書を信頼してください。",
-        "- **2 台目以降**: 端末ごとにパスワードが要ります。もう一度 `/wifi` で出してください。",
         ...(account.devices.length === 0 ? [] : ["", "接続済みの端末のパスワード"]),
         ...account.devices.map(({ password, joinedAt }) => `- <t:${unix(joinedAt)}:f> に接続: \`${password}\``),
       ].join("\n"),
