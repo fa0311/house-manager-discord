@@ -13,7 +13,7 @@ export const env = z
     HA_TOKEN: z.string().min(1),
     HA_LOCK_ENTITY: z.string().min(1),
     MADORI_SNAP_URL: z.url(),
-    UNIFI_URL: z.url(),
-    UNIFI_API_KEY: z.string().min(1),
+    GUEST_RADIUS_URL: z.url(),
+    GUEST_WIFI_DOMAIN: z.string().min(1),
   })
   .parse(process.env);

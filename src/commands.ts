@@ -11,7 +11,7 @@ export const slashCommands = [
   new SlashCommandBuilder().setName("leave").setDescription("ドアの鍵を閉める").toJSON(),
   new SlashCommandBuilder().setName("status").setDescription("家の状態を見る").toJSON(),
   new SlashCommandBuilder().setName("permissions").setDescription("join できる人と期限を見る").toJSON(),
-  new SlashCommandBuilder().setName("wifi").setDescription("ゲスト Wi-Fi のバウチャーを発行する").toJSON(),
+  new SlashCommandBuilder().setName("wifi").setDescription("ゲスト Wi-Fi のアカウントを発行する").toJSON(),
   new SlashCommandBuilder()
     .setName("admin")
     .setDescription("家主のみ")
@@ -38,12 +38,12 @@ export const slashCommands = [
     .addSubcommandGroup((group) =>
       group
         .setName("wifi")
-        .setDescription("ゲスト Wi-Fi のバウチャー")
-        .addSubcommand((subcommand) => subcommand.setName("list").setDescription("バウチャーの一覧を見る"))
+        .setDescription("ゲスト Wi-Fi のアカウント")
+        .addSubcommand((subcommand) => subcommand.setName("list").setDescription("アカウントの一覧を見る"))
         .addSubcommand((subcommand) =>
           subcommand
             .setName("issue")
-            .setDescription("時間と台数を指定してバウチャーを発行する")
+            .setDescription("時間と台数を指定してアカウントを発行する")
             .addStringOption((option) =>
               option.setName("duration").setDescription("接続してから使える時間 (例: 30m, 1h, 2d)").setRequired(true),
             )
@@ -54,8 +54,8 @@ export const slashCommands = [
         .addSubcommand((subcommand) =>
           subcommand
             .setName("revoke")
-            .setDescription("バウチャーを取り消す。使用中の端末は切断される")
-            .addStringOption((option) => option.setName("code").setDescription("バウチャーのコード").setRequired(true)),
+            .setDescription("アカウントを取り消す。接続中の端末は繋ぎ直すまで使える")
+            .addStringOption((option) => option.setName("id").setDescription("アカウントの ID").setRequired(true)),
         ),
     )
     .toJSON(),

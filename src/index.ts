@@ -16,14 +16,14 @@ import { env } from "./env.js";
 import { createGrants } from "./grants.js";
 import { createHomeAssistant } from "./home-assistant.js";
 import { fetchFloorplan } from "./madori-snap.js";
+import { createGuestRadius } from "./guest-radius.js";
 import { fromCustomId, type Review, toCustomId } from "./review.js";
 import { unix } from "./timestamp.js";
-import { createUnifi } from "./unifi.js";
 import { createWifi } from "./wifi.js";
 
 const grants = createGrants();
 const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN });
-const wifi = createWifi(createUnifi({ url: env.UNIFI_URL, apiKey: env.UNIFI_API_KEY }));
+const wifi = createWifi(createGuestRadius(env.GUEST_RADIUS_URL), env.GUEST_WIFI_DOMAIN);
 
 const ownersOnly = "これを使えるのは家主だけです。";
 // A request waits for an owner, who would not notice it without being mentioned.
