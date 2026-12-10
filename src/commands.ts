@@ -43,10 +43,7 @@ export const slashCommands = [
         .addSubcommand((subcommand) =>
           subcommand
             .setName("issue")
-            .setDescription("時間と台数を指定してアカウントを発行する")
-            .addStringOption((option) =>
-              option.setName("duration").setDescription("接続してから使える時間 (例: 30m, 1h, 2d)").setRequired(true),
-            )
+            .setDescription("台数を指定してアカウントを発行する")
             .addIntegerOption((option) =>
               option.setName("devices").setDescription("接続できる台数").setMinValue(1).setRequired(true),
             ),

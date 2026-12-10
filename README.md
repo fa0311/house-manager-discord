@@ -11,12 +11,12 @@ House manager bot for one Discord server. It lets friends ask to come in, and op
 /leave     Lock the door. Works for everyone on the server, and leaves approved windows as they are.
 /status    Show the house: the floor plan with the state of each device, drawn by madori-snap.
 /permissions          Show who may open the door and until when.
-/wifi      Issue a guest Wi-Fi account: one device, three days from the first connection.
+/wifi      Issue a guest Wi-Fi account for one device. It lasts until an owner revokes it.
 
 /admin door invite @user 3h   Give access without waiting for a request.
 /admin door revoke @user      Take access back.
-/admin wifi list              Show every account, who asked for it and how long it lasts.
-/admin wifi issue 7d 2        Issue an account with a time and a number of devices of your choice.
+/admin wifi list              Show every account, who asked for it and how many devices use it.
+/admin wifi issue 2           Issue an account with a number of devices of your choice.
 /admin wifi revoke k7m2xq9d   Remove an account. A device using it stays until it reconnects.
 ```
 
@@ -30,8 +30,7 @@ they are gone after a restart. A request has no deadline: its buttons keep worki
 Change Request turns the request down without granting anything, and the person can ask again.
 
 Everyone sees who issued or revoked an account, but its ID and password are shown only to the person who asked for it. The account carries their Discord name as its note.
-The accounts are issued and kept by [guest-radius](https://github.com/fa0311/guest-radius), which also removes
-one that nobody uses soon after its issue, and one whose time is up. The bot keeps no list of its own.
+The accounts are issued and kept by [guest-radius](https://github.com/fa0311/guest-radius). The bot keeps no list of its own.
 
 ## Setup
 

@@ -5,21 +5,15 @@ const AccountSchema = z.object({
   password: z.string(),
   note: z.string(),
   deviceLimit: z.number(),
-  // Missing until the first device joins, which is when the time limit starts to run.
-  expiresAt: z
-    .string()
-    .transform((text) => Temporal.Instant.from(text))
-    .optional(),
   devices: z.array(z.string()),
 });
 
 type AccountRequest = {
   note: string;
-  timeLimit: Temporal.Duration;
   deviceLimit: number;
 };
 
-// The guest Wi-Fi accounts, which guest-radius issues, keeps and removes when their time is up.
+// The guest Wi-Fi accounts, which guest-radius issues and keeps until they are revoked.
 export const createGuestRadius = (url: string) => {
   const send = (method: "GET" | "POST" | "DELETE", path: string, body?: unknown) =>
     fetch(new URL(path, url), {
@@ -33,8 +27,8 @@ export const createGuestRadius = (url: string) => {
     new Error(`guest-radius answered ${response.status} to ${response.url}: ${await response.text()}`);
 
   return {
-    issue: async ({ timeLimit, ...request }: AccountRequest) => {
-      const response = await send("POST", "/accounts", { ...request, timeLimit: timeLimit.toString() });
+    issue: async (request: AccountRequest) => {
+      const response = await send("POST", "/accounts", request);
       if (!response.ok) {
         throw await refusal(response);
       }
