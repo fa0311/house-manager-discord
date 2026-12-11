@@ -4,28 +4,26 @@ import type { createGuestRadius } from "./guest-radius.js";
 // Discord cuts a message off at 2000 characters.
 const listedAtMost = 30;
 
-// An account is kept under the Discord username, which is what a guest types as the ID of the Wi-Fi.
-// Its note is the Discord user ID, which stays the same when the person changes that username.
+// An account is kept under the ID a guest types to join the Wi-Fi: the Discord username of whoever asks with
+// /wifi, or an ID an owner makes up. Its note is the Discord user ID of the person who asked for it.
 // `domain` is the name on the certificate of the Wi-Fi, which an Android phone asks for.
 export const createWifi = (guestRadius: ReturnType<typeof createGuestRadius>, domain: string) => ({
-  show: async (interaction: ChatInputCommandInteraction) => {
+  show: async (interaction: ChatInputCommandInteraction, id: string) => {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const { account, issued } = await guestRadius
-      .issue(interaction.user.username, interaction.user.id)
-      .catch(async (error: unknown) => {
-        await interaction.editReply("アカウントを取得できませんでした。");
-        throw error;
-      });
+    const { account, issued } = await guestRadius.issue(id, interaction.user.id).catch(async (error: unknown) => {
+      await interaction.editReply("アカウントを取得できませんでした。");
+      throw error;
+    });
 
     await interaction.editReply(
       [
-        `ID: \`${interaction.user.username}\``,
+        `ID: \`${id}\``,
         `パスワード: \`${account.pending.password}\``,
         `- **Android**: CA 証明書を「システム証明書を使用」にして、ドメインに \`${domain}\` を入れてください。`,
         "- **iPhone**: 表示された証明書を信頼してください。",
       ].join("\n"),
     );
-    // Everyone sees that a password was issued, and only its owner sees it.
+    // Everyone sees that a password was issued, and only the person who asked sees it.
     if (issued) {
       await interaction.followUp(`${interaction.user} がゲスト Wi-Fi のパスワードを発行しました。`);
     }
@@ -55,16 +53,16 @@ export const createWifi = (guestRadius: ReturnType<typeof createGuestRadius>, do
   },
 
   revoke: async (interaction: ChatInputCommandInteraction) => {
-    const user = interaction.options.getUser("user", true);
+    const id = interaction.options.getString("id", true);
     await interaction.deferReply();
-    const revoked = await guestRadius.revoke(user.username).catch(async (error: unknown) => {
+    const revoked = await guestRadius.revoke(id).catch(async (error: unknown) => {
       await interaction.editReply("アカウントを取り消せませんでした。");
       throw error;
     });
     await interaction.editReply(
       revoked
-        ? `${interaction.user} が ${user} のゲスト Wi-Fi のアカウントを取り消しました。`
-        : `${user} のアカウントはありません。`,
+        ? `${interaction.user} がゲスト Wi-Fi のアカウント \`${id}\` を取り消しました。`
+        : `\`${id}\` というアカウントはありません。`,
     );
   },
 });

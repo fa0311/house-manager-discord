@@ -42,9 +42,15 @@ export const slashCommands = [
         .addSubcommand((subcommand) => subcommand.setName("list").setDescription("アカウントの一覧を見る"))
         .addSubcommand((subcommand) =>
           subcommand
+            .setName("issue")
+            .setDescription("好きな ID でアカウントを作る")
+            .addStringOption((option) => option.setName("id").setDescription("アカウントの ID").setRequired(true)),
+        )
+        .addSubcommand((subcommand) =>
+          subcommand
             .setName("revoke")
             .setDescription("アカウントを取り消す。接続中の端末は繋ぎ直すまで使える")
-            .addUserOption((option) => option.setName("user").setDescription("取り消す人").setRequired(true)),
+            .addStringOption((option) => option.setName("id").setDescription("アカウントの ID").setRequired(true)),
         ),
     )
     .toJSON(),

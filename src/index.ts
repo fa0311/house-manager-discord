@@ -209,7 +209,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       await showPermissions(interaction);
       return;
     case "wifi":
-      await wifi.show(interaction);
+      await wifi.show(interaction, interaction.user.username);
       return;
     case "admin": {
       if (!env.OWNER_IDS.includes(interaction.user.id)) {
@@ -226,6 +226,9 @@ client.on(Events.InteractionCreate, async (interaction) => {
           return;
         case "wifi list":
           await wifi.list(interaction);
+          return;
+        case "wifi issue":
+          await wifi.show(interaction, interaction.options.getString("id", true));
           return;
         case "wifi revoke":
           await wifi.revoke(interaction);
