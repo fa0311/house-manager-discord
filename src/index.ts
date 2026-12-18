@@ -20,10 +20,22 @@ import { createGuestRadius } from "./guest-radius.js";
 import { fromCustomId, type Review, toCustomId } from "./review.js";
 import { unix } from "./timestamp.js";
 import { createWifi } from "./wifi.js";
+import { createProfileSigner } from "./wifi-profile-signature.js";
+import { createWifiProfileServer, createWifiProfiles } from "./wifi-profiles.js";
 
 const grants = createGrants();
 const homeAssistant = createHomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN });
-const wifi = createWifi(createGuestRadius(env.GUEST_RADIUS_URL), env.GUEST_WIFI_DOMAIN);
+const wifiProfiles = createWifiProfiles();
+const wifi = createWifi(createGuestRadius(env.GUEST_RADIUS_URL), wifiProfiles, {
+  ssid: env.GUEST_WIFI_SSID,
+  domain: env.GUEST_WIFI_DOMAIN,
+  publicUrl: env.PUBLIC_URL,
+  sign:
+    env.WIFI_PROFILE_CERTIFICATE === undefined
+      ? undefined
+      : createProfileSigner({ certificate: env.WIFI_PROFILE_CERTIFICATE, key: env.WIFI_PROFILE_KEY }),
+});
+createWifiProfileServer(wifiProfiles).listen(env.PORT);
 
 const ownersOnly = "これを使えるのは家主だけです。";
 // A request waits for an owner, who would not notice it without being mentioned.
