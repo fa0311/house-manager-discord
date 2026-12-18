@@ -70,14 +70,7 @@ The token can do whatever its user can do. The bot only uses it to lock and unlo
 
 Run [guest-radius](https://github.com/fa0311/guest-radius) and set the guest Wi-Fi to WPA3-Enterprise with it, as its README describes. `GUEST_RADIUS_URL` is where the bot reaches its API.
 
-`GUEST_WIFI_SSID` is the name of the guest Wi-Fi. `/wifi` shows two QR codes with the ID and the password:
-
-- One holds the Wi-Fi itself, for an Android phone that reads QR codes of a Wi-Fi that asks for an ID.
-- An iPhone reads no such QR code, so the other holds a link to a configuration profile, which sets up the Wi-Fi and trusts the certificate once it is installed.
-
-The bot serves the profiles on `PORT` at `/wifi/<token>.mobileconfig`, and `PUBLIC_URL` is where a phone that is not on the Wi-Fi yet reaches that port, so put it behind a reverse proxy with HTTPS. A link works for 30 minutes and until the bot restarts.
-
-An iPhone says a profile is not signed unless `WIFI_PROFILE_CERTIFICATE` and `WIFI_PROFILE_KEY` are set: the files of a certificate an iPhone trusts, such as the one of the reverse proxy, with the certificates above it in the same file, and of its private key. Signing takes `openssl`, which the Docker image has.
+`/wifi` shows two QR codes with the ID and the password, which are the [invitation](https://github.com/fa0311/guest-radius#invitations) of guest-radius, so set it up to make them. One holds the Wi-Fi itself, for an Android phone that reads such a QR code. An iPhone does not, so the other holds a link to a configuration profile, which guest-radius serves.
 
 `GUEST_WIFI_DOMAIN` is the domain of the certificate guest-radius is given. The bot shows it with each account, because an Android phone asks for it.
 
@@ -93,12 +86,7 @@ An iPhone says a profile is not signed unless `WIFI_PROFILE_CERTIFICATE` and `WI
 | `HA_LOCK_ENTITY`    | Lock entity of the door, such as `lock.front_door`                 |
 | `MADORI_SNAP_URL`   | Base URL of [madori-snap](https://github.com/fa0311/madori-snap)   |
 | `GUEST_RADIUS_URL`  | Base URL of [guest-radius](https://github.com/fa0311/guest-radius) |
-| `GUEST_WIFI_SSID`   | Name of the guest Wi-Fi, for the QR code                           |
 | `GUEST_WIFI_DOMAIN` | Domain of the certificate of the guest Wi-Fi                       |
-| `PUBLIC_URL`        | Where the internet reaches `PORT`, for the profile of an iPhone    |
-| `PORT`              | Port the profiles are served on. `8080` unless set                 |
-| `WIFI_PROFILE_CERTIFICATE` | Optional. File of the certificate that signs the profiles   |
-| `WIFI_PROFILE_KEY`  | File of the private key of that certificate                        |
 
 `/status` posts `/floorplan.png` of madori-snap. Which devices it shows, and where, is set in the layout of madori-snap.
 

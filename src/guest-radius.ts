@@ -12,9 +12,20 @@ const AccountSchema = z.object({
   ),
 });
 
+// What a phone joins the Wi-Fi by without the guest typing anything.
+const InvitationSchema = z.object({
+  // For a QR code an Android phone reads the Wi-Fi from, with the ID and the password.
+  wifi: z.string(),
+  // Where an iPhone, which reads no such QR code, downloads its profile, and until when.
+  profile: z.object({
+    url: z.url(),
+    expiresAt: z.string().transform((text) => Temporal.Instant.from(text)),
+  }),
+});
+
 // The guest Wi-Fi accounts, which guest-radius keeps by username until they are revoked.
 export const createGuestRadius = (url: string) => {
-  const send = (method: "GET" | "PUT" | "DELETE", path: string, body?: unknown) =>
+  const send = (method: "GET" | "PUT" | "POST" | "DELETE", path: string, body?: unknown) =>
     fetch(new URL(path, url), {
       method,
       headers: { "Content-Type": "application/json" },
@@ -36,6 +47,14 @@ export const createGuestRadius = (url: string) => {
       // What comes back always has a pending password: the new one, or the one that was waiting.
       const account = AccountSchema.required({ pending: true }).parse(await response.json());
       return { account, issued: response.status === 201 };
+    },
+    // Asks for the ways to join with the password that waits for a device, which `issue` has just made sure of.
+    invite: async (username: string) => {
+      const response = await send("POST", `/accounts/${encodeURIComponent(username)}/invitation`);
+      if (!response.ok) {
+        throw await refusal(response);
+      }
+      return InvitationSchema.parse(await response.json());
     },
     list: async () => {
       const response = await send("GET", "/accounts");
