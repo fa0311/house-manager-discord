@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toServerSentEvents } from "./sse.js";
 
 const AccountSchema = z.object({
   note: z.string(),
@@ -6,6 +7,8 @@ const AccountSchema = z.object({
   pending: z.object({ password: z.string() }).optional(),
   devices: z.array(
     z.object({
+      // The MAC address, as twelve hex digits.
+      device: z.string(),
       password: z.string(),
       joinedAt: z.string().transform((text) => Temporal.Instant.from(text)),
     }),
@@ -13,6 +16,20 @@ const AccountSchema = z.object({
 });
 
 export type Account = z.infer<typeof AccountSchema>;
+
+// A line of the history of guest-radius: that an account was issued or revoked, that a device joined.
+// `first` is there when a device joined, and true when the device is new to its account.
+const HistoryEventSchema = z.object({
+  event: z.string(),
+  username: z.string(),
+  device: z.string().optional(),
+  first: z.boolean().optional(),
+});
+
+export type HistoryEvent = z.infer<typeof HistoryEventSchema>;
+
+// guest-radius says something every 30 seconds, so a connection that is quiet for longer than this is dead.
+const quietAtMost = 75_000;
 
 // What a phone joins the Wi-Fi by without the guest typing anything.
 const InvitationSchema = z.object({
@@ -58,6 +75,42 @@ export const createGuestRadius = (url: string) => {
       }
       return InvitationSchema.parse(await response.json());
     },
+    // What happens to the accounts from now on, as it happens, each with the ID to come back with. Given
+    // the ID that was got last, what has happened since comes first. Ends when the connection does.
+    listen: async (lastEventId: string | undefined) => {
+      const controller = new AbortController();
+      const quiet = setTimeout(() => controller.abort(new Error("guest-radius has been quiet for too long")), quietAtMost);
+      const response = await fetch(new URL("/events", url), {
+        headers: lastEventId === undefined ? {} : { "Last-Event-ID": lastEventId },
+        signal: controller.signal,
+      }).catch((error: unknown) => {
+        clearTimeout(quiet);
+        throw error;
+      });
+      const { body } = response;
+      if (!response.ok || body === null) {
+        clearTimeout(quiet);
+        throw await refusal(response);
+      }
+
+      return (async function* () {
+        try {
+          const heard = (async function* () {
+            for await (const chunk of body.pipeThrough(new TextDecoderStream())) {
+              quiet.refresh();
+              yield chunk;
+            }
+          })();
+          for await (const { id, data } of toServerSentEvents(heard)) {
+            yield { id, event: HistoryEventSchema.parse(JSON.parse(data)) };
+          }
+        } finally {
+          clearTimeout(quiet);
+          controller.abort();
+        }
+      })();
+    },
+
     list: async () => {
       const response = await send("GET", "/accounts");
       if (!response.ok) {

@@ -1,4 +1,4 @@
-import { setInterval as every } from "node:timers/promises";
+import { setTimeout as wait } from "node:timers/promises";
 import {
   AttachmentBuilder,
   type ChatInputCommandInteraction,
@@ -8,15 +8,15 @@ import {
 } from "discord.js";
 import type { createGuestRadius } from "./guest-radius.js";
 import { unix } from "./timestamp.js";
-import { arrivalsAfter } from "./wifi-arrivals.js";
+import { toArrival } from "./wifi-arrival.js";
 import { fromNote, toNote } from "./wifi-note.js";
 import { toQrPng } from "./wifi-qr.js";
 
 // Discord cuts a message off at 2000 characters.
 const listedAtMost = 30;
 
-// guest-radius tells nobody that a device joined, so the accounts are read this often to see it.
-const arrivalsReadEvery = 10_000;
+// How long to leave guest-radius alone before listening to it again, once the connection is lost.
+const listenAgainAfter = 5_000;
 
 // An account is kept under the ID a guest types to join the Wi-Fi: the Discord username of whoever asks with
 // /wifi, or an ID an owner makes up. Its note is who asked for the password of its next device, and where.
@@ -111,39 +111,44 @@ export const createWifi = (guestRadius: ReturnType<typeof createGuestRadius>, do
   // Tells of each device that joins an account for the first time from now on: in the channel its password
   // was asked for in, where everyone sees it, to the person who asked. Goes on until the process ends.
   announceArrivals: async (client: Client<true>) => {
-    let since = Temporal.Now.instant();
-    let unreachable = false;
-    for await (const _ of every(arrivalsReadEvery)) {
-      const accounts = await guestRadius.list().catch((error: unknown) => {
+    const announce = async ({ username, note, nth }: NonNullable<ReturnType<typeof toArrival>>) => {
+      const { userId, channelId } = fromNote(note);
+      const channel = channelId === undefined ? null : await client.channels.fetch(channelId).catch(() => null);
+      if (channel === null || !channel.isSendable()) {
+        console.log(`A new device joined the guest Wi-Fi as ${username}, and there is no channel to say so in`);
+        return;
+      }
+      await channel.send({
+        content: `<@${userId}> ゲスト Wi-Fi に新しい端末が繋がりました。(ID: \`${username}\`、${nth} 台目)`,
+        allowedMentions: { users: [userId] },
+      });
+    };
+
+    // guest-radius keeps what happened, so after a lost connection it is asked for everything since the
+    // last event that was heard: at first, since now.
+    let lastEventId: string | undefined = Temporal.Now.instant().toString();
+    let lost = false;
+    for (;;) {
+      try {
+        const events = await guestRadius.listen(lastEventId);
+        lost = false;
+        for await (const { id, event } of events) {
+          lastEventId = id ?? lastEventId;
+          const arrival = toArrival(event, event.first === true ? await guestRadius.list() : []);
+          if (arrival !== undefined) {
+            await announce(arrival).catch((error: unknown) => {
+              console.error(error);
+            });
+          }
+        }
+      } catch (error) {
         // guest-radius may be away for a while. Once is enough to say so.
-        if (!unreachable) {
+        if (!lost) {
           console.error(error);
         }
-        unreachable = true;
-        return undefined;
-      });
-      if (accounts === undefined) {
-        continue;
+        lost = true;
       }
-      unreachable = false;
-
-      for (const { username, note, joinedAt, nth } of arrivalsAfter(accounts, since)) {
-        since = joinedAt;
-        const { userId, channelId } = fromNote(note);
-        const channel = channelId === undefined ? null : await client.channels.fetch(channelId).catch(() => null);
-        if (channel === null || !channel.isSendable()) {
-          console.log(`A new device joined the guest Wi-Fi as ${username}, and there is no channel to say so in`);
-          continue;
-        }
-        await channel
-          .send({
-            content: `<@${userId}> ゲスト Wi-Fi に新しい端末が繋がりました。(ID: \`${username}\`、${nth} 台目)`,
-            allowedMentions: { users: [userId] },
-          })
-          .catch((error: unknown) => {
-            console.error(error);
-          });
-      }
+      await wait(listenAgainAfter);
     }
   },
 });
