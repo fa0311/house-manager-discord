@@ -12,6 +12,8 @@ const AccountSchema = z.object({
   ),
 });
 
+export type Account = z.infer<typeof AccountSchema>;
+
 // What a phone joins the Wi-Fi by without the guest typing anything.
 const InvitationSchema = z.object({
   // For a QR code an Android phone reads the Wi-Fi from, with the ID and the password.

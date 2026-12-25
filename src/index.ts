@@ -178,6 +178,7 @@ client.on(Events.Error, (error) => {
 client.once(Events.ClientReady, async (readyClient) => {
   await readyClient.application.commands.set(slashCommands, env.GUILD_ID);
   console.log(`Discord app ready: ${readyClient.user.tag}`);
+  await wifi.announceArrivals(readyClient);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {

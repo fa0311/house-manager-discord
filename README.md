@@ -31,7 +31,9 @@ Change Request turns the request down without granting anything, and the person 
 
 A guest Wi-Fi account lasts until an owner revokes it. Its ID is the Discord username of the person, or an ID an owner chose, and each device has a password of its own: `/wifi` shows the one for the next device.
 Everyone sees who issued a password or revoked an account, but the passwords are shown only to their owner.
-The accounts are kept by [guest-radius](https://github.com/fa0311/guest-radius) with the Discord user ID as their note, and so is the history of who was connected when. The bot keeps no list of its own.
+The accounts are kept by [guest-radius](https://github.com/fa0311/guest-radius), and so is the history of who was connected when. The bot keeps no list of its own. The note of an account is the Discord user ID of whoever asked for the password of its next device and the channel they asked in, as `user:channel`.
+
+When a device joins an account for the first time, the bot says so in that channel and mentions that person. It learns of it by reading the accounts every 10 seconds, so it tells of no device that joined while it was not running.
 
 ## Setup
 
